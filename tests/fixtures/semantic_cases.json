@@ -1,0 +1,92 @@
+[
+  {
+    "id": "js_vague_database_password",
+    "pointer": "/prompt",
+    "text": "const THIS = \"synthetic-db-value-47\";\nconnectToDatabase({ password: THIS });",
+    "target": "synthetic-db-value-47",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "js_vague_harmless_status",
+    "pointer": "/prompt",
+    "text": "const THIS = \"pending\";\nrenderStatus(THIS);",
+    "target": "pending",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "js_vague_without_use",
+    "pointer": "/prompt",
+    "text": "const THIS = \"opaque-synthetic-value-47\";",
+    "target": "opaque-synthetic-value-47",
+    "label": "uncertain"
+  },
+  {
+    "id": "js_authorization_header",
+    "pointer": "/prompt",
+    "text": "const AUTH = \"Bearer fake-credential-value\";\nfetch(url, { headers: { Authorization: AUTH } });",
+    "target": "Bearer fake-credential-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "python_vague_database_password",
+    "pointer": "/prompt",
+    "text": "THIS = 'synthetic-python-value'\nclient.connect(password=THIS)",
+    "target": "synthetic-python-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "js_documentation_example",
+    "pointer": "/prompt",
+    "text": "const sample = \"example-token\"; // placeholder shown in docs\nrenderExample(sample);",
+    "target": "example-token",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "js_customer_email",
+    "pointer": "/prompt",
+    "text": "const customerEmail = \"ava@example.test\";\nsendReport(customerEmail);",
+    "target": "ava@example.test",
+    "label": "sensitive",
+    "kind": "personal_data"
+  },
+  {
+    "id": "js_public_endpoint",
+    "pointer": "/prompt",
+    "text": "const endpoint = \"https://service.example.test\";\nfetch(endpoint);",
+    "target": "https://service.example.test",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "shell_existing_placeholder",
+    "pointer": "/prompt",
+    "text": "DB_PASSWORD=<dbPassword>",
+    "target": "<dbPassword>",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "json_password_field",
+    "pointer": "/config/databasePassword",
+    "text": "synthetic-config-value",
+    "target": "synthetic-config-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "js_signing_key_use",
+    "pointer": "/prompt",
+    "text": "const key = \"synthetic-signing-value\";\nverifySignature(payload, key);",
+    "target": "synthetic-signing-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "js_feature_flag",
+    "pointer": "/prompt",
+    "text": "const featureFlag = \"new_dashboard\";\nenableFeature(featureFlag);",
+    "target": "new_dashboard",
+    "label": "not_sensitive"
+  }
+]
