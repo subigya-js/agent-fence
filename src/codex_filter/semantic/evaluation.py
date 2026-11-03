@@ -1,6 +1,9 @@
 """Run labeled coding examples against any future local classifier."""
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from codex_filter.extraction.candidates import collect_candidates
 from codex_filter.extraction.context import build_contexts
@@ -9,6 +12,7 @@ from codex_filter.semantic.base import (
     SemanticClassifier,
     SemanticLabel,
     SemanticVerdict,
+    SensitiveKind,
     prepare_semantic_input,
 )
 
@@ -47,6 +51,25 @@ class EvaluationSummary:
     false_positives: int
     false_negatives: int
     abstentions: int
+
+
+def load_cases(path: Path) -> list[EvaluationCase]:
+    """Load synthetic evaluation examples from a local JSON file."""
+
+    records: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        EvaluationCase(
+            case_id=record["id"],
+            json_pointer=record["pointer"],
+            target_value=record["target"],
+            text=record["text"],
+            expected=SemanticVerdict(
+                SemanticLabel(record["label"]),
+                SensitiveKind(record["kind"]) if "kind" in record else None,
+            ),
+        )
+        for record in records
+    ]
 
 
 def evaluate_cases(

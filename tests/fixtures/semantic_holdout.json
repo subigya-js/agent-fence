@@ -1,0 +1,62 @@
+[
+  {
+    "id": "object_property_credential",
+    "pointer": "/prompt",
+    "text": "const connection = { user: 'reader', password: 'opaque-sample-84' };\nopenDatabase(connection);",
+    "target": "opaque-sample-84",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "vague_variable_login_secret",
+    "pointer": "/prompt",
+    "text": "const item = 'opaque-sample-42';\nclient.login({ secret: item });",
+    "target": "opaque-sample-42",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "harmless_log_status",
+    "pointer": "/prompt",
+    "text": "const notice = 'access denied';\nlogger.info(notice);",
+    "target": "access denied",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "basic_authorization_value",
+    "pointer": "/prompt",
+    "text": "const auth = 'Basic ZGVtbzpwYXNz';\nrequest.setHeader('Authorization', auth);",
+    "target": "Basic ZGVtbzpwYXNz",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "opaque_without_context",
+    "pointer": "/prompt",
+    "text": "const item = 'K7bQ4vN8zP2rL5m';",
+    "target": "K7bQ4vN8zP2rL5m",
+    "label": "uncertain"
+  },
+  {
+    "id": "public_api_url",
+    "pointer": "/prompt",
+    "text": "const baseUrl = 'https://api.example.test/v1';\nfetch(baseUrl);",
+    "target": "https://api.example.test/v1",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "placeholder_in_config",
+    "pointer": "/config/apiToken",
+    "text": "<API_TOKEN>",
+    "target": "<API_TOKEN>",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "patient_record_email",
+    "pointer": "/prompt",
+    "text": "const contact = 'patient7@example.test';\npatientRecord.email = contact;",
+    "target": "patient7@example.test",
+    "label": "sensitive",
+    "kind": "personal_data"
+  }
+]

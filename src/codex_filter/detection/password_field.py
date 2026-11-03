@@ -3,6 +3,7 @@
 import re
 
 from codex_filter.models import ContentFragment, Finding
+from codex_filter.recognition.placeholders import is_explicit_placeholder
 
 _ASSIGNMENT_START = re.compile(
     r"(?<![A-Za-z0-9_])"
@@ -12,7 +13,6 @@ _ASSIGNMENT_START = re.compile(
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 _SEPARATORS = re.compile(r"[^A-Za-z0-9]+")
 _PASSWORD_NAMES = frozenset({"password", "passwd"})
-_PLACEHOLDERS = frozenset({"<YOUR_PASSWORD>", "<PASSWORD>"})
 
 
 class PasswordFieldDetector:
@@ -85,7 +85,7 @@ def _value_span(text: str, start: int) -> tuple[int, int] | None:
 
 
 def _is_placeholder(value: str) -> bool:
-    return value.upper() in _PLACEHOLDERS
+    return is_explicit_placeholder(value)
 
 
 def _finding(

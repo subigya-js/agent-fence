@@ -1,0 +1,77 @@
+[
+  {
+    "id": "aws_access_key_property",
+    "pointer": "/prompt",
+    "text": "const value = 'AKIAEXAMPLEONLY';\nawsClient.configure({ accessKey: value });",
+    "target": "AKIAEXAMPLEONLY",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "token_count_metadata",
+    "pointer": "/prompt",
+    "text": "const tokenCount = '128';\nupdateUsageChart(tokenCount);",
+    "target": "128",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "documentation_placeholder",
+    "pointer": "/prompt",
+    "text": "const apiToken = 'YOUR_TOKEN_HERE';\nshowConfigurationExample(apiToken);",
+    "target": "YOUR_TOKEN_HERE",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "webhook_secret_property",
+    "pointer": "/prompt",
+    "text": "const config = { webhookSecret: 'opaque-webhook-value' };\nstartServer(config);",
+    "target": "opaque-webhook-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "patient_phone_assignment",
+    "pointer": "/prompt",
+    "text": "const value = '+1-202-555-0187';\npatientRecord.phone = value;",
+    "target": "+1-202-555-0187",
+    "label": "sensitive",
+    "kind": "personal_data"
+  },
+  {
+    "id": "encryption_algorithm_name",
+    "pointer": "/prompt",
+    "text": "const algorithm = 'AES-256-GCM';\ncreateCipher(algorithm);",
+    "target": "AES-256-GCM",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "ordinary_secret_color_word",
+    "pointer": "/prompt",
+    "text": "const color = 'secret';\napplyThemeColor(color);",
+    "target": "secret",
+    "label": "not_sensitive"
+  },
+  {
+    "id": "oauth_client_secret",
+    "pointer": "/prompt",
+    "text": "const oauth = { clientSecret: 'opaque-oauth-value' };\ncreateOAuthClient(oauth);",
+    "target": "opaque-oauth-value",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "credential_in_url_query",
+    "pointer": "/prompt",
+    "text": "const endpoint = 'https://service.example.test/run?api_key=opaque';\nfetch(endpoint);",
+    "target": "https://service.example.test/run?api_key=opaque",
+    "label": "sensitive",
+    "kind": "credential"
+  },
+  {
+    "id": "request_identifier",
+    "pointer": "/prompt",
+    "text": "const requestId = '123e4567-e89b-12d3-a456-426614174000';\nlogger.info(requestId);",
+    "target": "123e4567-e89b-12d3-a456-426614174000",
+    "label": "not_sensitive"
+  }
+]

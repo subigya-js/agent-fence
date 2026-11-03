@@ -6,6 +6,7 @@ from typing import Protocol
 
 from codex_filter.extraction.context import CandidateContext
 from codex_filter.models import ContentFragment
+from codex_filter.semantic.evidence import CodeEvidence, extract_javascript_evidence
 
 
 class SemanticLabel(StrEnum):
@@ -35,6 +36,7 @@ class SemanticInput:
     variable_name: str | None
     value: str = field(repr=False)
     context: tuple[str, ...] = field(repr=False)
+    evidence: tuple[CodeEvidence, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,4 +95,5 @@ def prepare_semantic_input(
         variable_name=candidate.variable_name,
         value=fragment.text[candidate.start : candidate.end],
         context=tuple(windows),
+        evidence=extract_javascript_evidence(fragment.text, candidate),
     )

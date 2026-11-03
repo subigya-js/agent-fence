@@ -50,3 +50,17 @@ def test_selector_routes_password_json_field_but_not_ui_label() -> None:
     assert [(item.category, item.json_pointer) for item in findings] == [
         ("password", "/config/databasePassword")
     ]
+
+
+def test_default_pipeline_finds_url_credential_value() -> None:
+    content = "Call https://service.test/run?api_key=opaque-value"
+    request: JsonValue = {"input": content}
+
+    findings = DetectorRunner(build_default_selector()).scan(
+        extract_text_fragments(request)
+    )
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.category == "credential"
+    assert content[finding.start : finding.end] == "opaque-value"

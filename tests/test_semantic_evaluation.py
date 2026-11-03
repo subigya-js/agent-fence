@@ -1,8 +1,6 @@
 """Synthetic semantic cases and a model-independent evaluation contract."""
 
-import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -16,27 +14,19 @@ from codex_filter.semantic.evaluation import (
     EvaluationCase,
     EvaluationOutcome,
     evaluate_cases,
+    load_cases,
     summarize_outcomes,
 )
 
 _CASES_PATH = Path(__file__).parent / "fixtures" / "semantic_cases.json"
+_HOLDOUT_PATH = Path(__file__).parent / "fixtures" / "semantic_holdout.json"
+_ADJUDICATION_HOLDOUT_PATH = (
+    Path(__file__).parent / "fixtures" / "semantic_adjudication_holdout.json"
+)
 
 
 def _load_cases() -> list[EvaluationCase]:
-    records: list[dict[str, Any]] = json.loads(_CASES_PATH.read_text())
-    return [
-        EvaluationCase(
-            case_id=record["id"],
-            json_pointer=record["pointer"],
-            text=record["text"],
-            target_value=record["target"],
-            expected=SemanticVerdict(
-                SemanticLabel(record["label"]),
-                SensitiveKind(record["kind"]) if "kind" in record else None,
-            ),
-        )
-        for record in records
-    ]
+    return load_cases(_CASES_PATH)
 
 
 class RecordingClassifier:
@@ -50,12 +40,16 @@ class RecordingClassifier:
 
 
 def test_every_fixture_target_is_reachable_by_collector() -> None:
-    cases = _load_cases()
+    cases = [
+        *_load_cases(),
+        *load_cases(_HOLDOUT_PATH),
+        *load_cases(_ADJUDICATION_HOLDOUT_PATH),
+    ]
     classifier = RecordingClassifier(SemanticVerdict(SemanticLabel.UNCERTAIN))
 
     outcomes = evaluate_cases(classifier, cases)
 
-    assert len(cases) == 12
+    assert len(cases) == 30
     assert all(outcome.actual is not None for outcome in outcomes)
     assert len(classifier.seen) == len(cases)
     assert len({case.case_id for case in cases}) == len(cases)
