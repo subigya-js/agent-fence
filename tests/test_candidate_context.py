@@ -8,6 +8,16 @@ from codex_filter.extraction.json_extractor import extract_text_fragments
 from codex_filter.models import ContentFragment
 
 
+def test_url_query_parameters_inside_string_are_not_nested_assignments() -> None:
+    text = 'fetch("https://service.test/run?api_key=value&mode=fast")'
+
+    candidates = collect_candidates([ContentFragment(text, "/prompt")])
+
+    assert [text[item.start : item.end] for item in candidates] == [
+        "https://service.test/run?api_key=value&mode=fast"
+    ]
+
+
 def test_vague_variable_keeps_value_span_and_use_as_context() -> None:
     code = (
         'const THIS = "synthetic-value-47";\n'

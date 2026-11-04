@@ -68,6 +68,14 @@ class SemanticDetector:
                 if verdict.kind is None:  # Defensive check for custom classifiers.
                     uncertainties.append(_uncertain(self.name, sample))
                     continue
+                if _same_category_overlap(
+                    sample.start,
+                    sample.end,
+                    sample.json_pointer,
+                    verdict.kind.value,
+                    covered_by,
+                ):
+                    continue
                 findings.append(
                     Finding(
                         category=verdict.kind.value,
@@ -90,6 +98,22 @@ def _fully_covered(
 ) -> bool:
     return any(
         item.json_pointer == json_pointer and item.start <= start and item.end >= end
+        for item in findings
+    )
+
+
+def _same_category_overlap(
+    start: int,
+    end: int,
+    json_pointer: str,
+    category: str,
+    findings: Collection[Finding],
+) -> bool:
+    return any(
+        item.json_pointer == json_pointer
+        and item.category == category
+        and item.start < end
+        and item.end > start
         for item in findings
     )
 

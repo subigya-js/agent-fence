@@ -39,15 +39,22 @@ def collect_candidates(fragments: list[ContentFragment]) -> list[CandidateValue]
     for fragment in fragments:
         text = fragment.text
         by_span: dict[tuple[int, int], CandidateValue] = {}
+        quoted_spans = _quoted_values(text)
+        assignment_spans: list[tuple[int, int]] = []
 
         for match in _ASSIGNMENT.finditer(text):
+            if _inside_any(match.start(), quoted_spans) or _inside_any(
+                match.start(), assignment_spans
+            ):
+                continue
             span = _assignment_value_span(text, match.end())
             if span is not None:
+                assignment_spans.append(span)
                 by_span[span] = CandidateValue(
                     fragment.json_pointer, *span, variable_name=match.group("name")
                 )
 
-        for start, end in _quoted_values(text):
+        for start, end in quoted_spans:
             by_span.setdefault(
                 (start, end), CandidateValue(fragment.json_pointer, start, end)
             )
@@ -60,6 +67,10 @@ def collect_candidates(fragments: list[ContentFragment]) -> list[CandidateValue]
         candidates.extend(by_span[span] for span in sorted(by_span))
 
     return candidates
+
+
+def _inside_any(position: int, spans: list[tuple[int, int]]) -> bool:
+    return any(start <= position < end for start, end in spans)
 
 
 def _assignment_value_span(text: str, start: int) -> tuple[int, int] | None:

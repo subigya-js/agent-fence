@@ -106,3 +106,26 @@ def test_finding_from_another_fragment_does_not_suppress_candidate() -> None:
 
     assert len(result.uncertainties) == 1
     assert len(classifier.seen) == 1
+
+
+def test_precise_same_category_finding_suppresses_broader_semantic_finding() -> None:
+    text = 'const endpoint = "https://service.test?api_key=actual-value";'
+    classifier = StubClassifier(
+        SemanticVerdict(SemanticLabel.SENSITIVE, SensitiveKind.CREDENTIAL)
+    )
+    value_start = text.index("actual-value")
+    precise = Finding(
+        "credential",
+        "credential_url_v1",
+        0.95,
+        "/prompt",
+        value_start,
+        value_start + len("actual-value"),
+    )
+
+    result = SemanticDetector(classifier).scan(
+        ContentFragment(text, "/prompt"), covered_by=(precise,)
+    )
+
+    assert result.findings == ()
+    assert result.uncertainties == ()

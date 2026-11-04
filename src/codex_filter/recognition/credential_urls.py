@@ -9,7 +9,7 @@ from codex_filter.recognition.placeholders import is_explicit_placeholder
 _SCHEME = re.compile(
     r"(?<![A-Za-z0-9+.-])(?P<scheme>[A-Za-z][A-Za-z0-9+.-]{1,31})://"
 )
-_URL_TERMINATORS = frozenset(" \t\r\n\"'`<>")
+_URL_TERMINATORS = frozenset(" \t\r\n\"'`")
 _TRAILING_PUNCTUATION = frozenset(".,;!)]}")
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 _NAME_PART = re.compile(r"[A-Za-z0-9]+")
@@ -30,11 +30,27 @@ class CredentialUrlSpan:
     end: int
     component: str
     field_name: str | None = None
+    is_placeholder: bool = False
 
 
 def find_credential_url_spans(text: str) -> tuple[CredentialUrlSpan, ...]:
     """Find URL user-info passwords and credential-named query values."""
 
+    return tuple(
+        item
+        for item in _all_credential_url_spans(text)
+        if not item.is_placeholder
+    )
+
+
+def has_only_placeholder_credentials(text: str) -> bool:
+    """Return true when every non-empty credential URL value is a placeholder."""
+
+    values = _all_credential_url_spans(text)
+    return bool(values) and all(item.is_placeholder for item in values)
+
+
+def _all_credential_url_spans(text: str) -> tuple[CredentialUrlSpan, ...]:
     findings: list[CredentialUrlSpan] = []
     for match in _SCHEME.finditer(text):
         url_start = match.start()
@@ -47,7 +63,15 @@ def find_credential_url_spans(text: str) -> tuple[CredentialUrlSpan, ...]:
 
 def _url_end(text: str, start: int) -> int:
     end = start
-    while end < len(text) and text[end] not in _URL_TERMINATORS:
+    while end < len(text):
+        if text[end] in _URL_TERMINATORS or text[end] == ">":
+            break
+        if text[end] == "<":
+            closing = text.find(">", end + 1)
+            if closing < 0 or not is_explicit_placeholder(text[end : closing + 1]):
+                break
+            end = closing + 1
+            continue
         end += 1
     while end > start and text[end - 1] in _TRAILING_PUNCTUATION:
         end -= 1
@@ -121,9 +145,12 @@ def _append_value(
     component: str,
     field_name: str | None = None,
 ) -> None:
-    if start >= end or is_explicit_placeholder(unquote_plus(text[start:end])):
+    if start >= end:
         return
-    findings.append(CredentialUrlSpan(start, end, component, field_name))
+    placeholder = is_explicit_placeholder(unquote_plus(text[start:end]))
+    findings.append(
+        CredentialUrlSpan(start, end, component, field_name, placeholder)
+    )
 
 
 def _names_a_credential(name: str) -> bool:

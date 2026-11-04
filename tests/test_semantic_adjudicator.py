@@ -84,6 +84,26 @@ def test_credential_url_is_sensitive_without_calling_model() -> None:
     assert model.calls == 0
 
 
+def test_url_with_credential_placeholder_is_harmless_without_model() -> None:
+    model = StubClassifier(SemanticVerdict(SemanticLabel.UNCERTAIN))
+    sample = SemanticInput(
+        "/prompt",
+        0,
+        56,
+        "endpoint",
+        "https://service.example.test/run?api_key=<credential>",
+        (
+            "const endpoint = "
+            "'https://service.example.test/run?api_key=<credential>';",
+        ),
+    )
+
+    verdict = SemanticAdjudicator(model).classify(sample)
+
+    assert verdict == SemanticVerdict(SemanticLabel.NOT_SENSITIVE)
+    assert model.calls == 0
+
+
 def test_metadata_name_does_not_create_credential_verdict() -> None:
     model = StubClassifier(SemanticVerdict(SemanticLabel.NOT_SENSITIVE))
     adjudicator = SemanticAdjudicator(model)
