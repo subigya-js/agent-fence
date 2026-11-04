@@ -54,6 +54,24 @@ class Finding:
             raise ValueError("start and end must describe a non-empty span")
 
 
+@dataclass(frozen=True, slots=True)
+class UncertainCandidate:
+    """A span whose safety could not be established, without copying its value."""
+
+    detector: str
+    json_pointer: str
+    start: int
+    end: int
+    evidence: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.detector:
+            raise ValueError("detector must not be empty")
+        _check_json_pointer(self.json_pointer)
+        if self.start < 0 or self.end <= self.start:
+            raise ValueError("start and end must describe a non-empty span")
+
+
 def _check_json_pointer(pointer: str) -> None:
     """Accept the root pointer or a path rooted in the JSON document."""
 
