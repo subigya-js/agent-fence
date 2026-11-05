@@ -173,3 +173,33 @@ def test_failed_final_validation_discards_transformed_payload() -> None:
     assert not result.can_forward
     assert result.payload is None
     assert result.validation_detection is not None
+
+
+@pytest.mark.parametrize(
+    "faulty_output",
+    [
+        {"input": "secret"},
+        {"input": "<jwt>"},
+        {"renamed": "<credential>"},
+        {"input": "<credential>", "unexpected": True},
+    ],
+)
+def test_verification_blocks_faulty_transformer_before_rescan(
+    monkeypatch: pytest.MonkeyPatch, faulty_output: JsonValue
+) -> None:
+    scanner = ValidationFailureScanner()
+
+    def faulty_transform(
+        payload: JsonValue, decisions: tuple[object, ...]
+    ) -> JsonValue:
+        return faulty_output
+
+    monkeypatch.setattr("codex_filter.enforcement.apply_replacements", faulty_transform)
+
+    result = PrivacyEnforcer(scanner).enforce({"input": "secret"})
+
+    assert result.status is EnforcementStatus.BLOCKED
+    assert not result.can_forward
+    assert result.payload is None
+    assert scanner.calls == 1
+    assert result.validation_detection is None

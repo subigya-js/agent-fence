@@ -9,7 +9,11 @@ from codex_filter.extraction import extract_text_fragments
 from codex_filter.extraction.json_extractor import JsonValue
 from codex_filter.models import ContentFragment
 from codex_filter.policy.builtin import BuiltInPolicy, PolicyDecision
-from codex_filter.sanitization import SanitizationError, apply_replacements
+from codex_filter.sanitization import (
+    SanitizationError,
+    apply_replacements,
+    verify_replacements,
+)
 
 
 class DetectionScanner(Protocol):
@@ -67,6 +71,7 @@ class PrivacyEnforcer:
         )
         try:
             transformed = apply_replacements(payload, replacements)
+            verify_replacements(payload, transformed, replacements)
         except SanitizationError:
             return EnforcementResult(
                 EnforcementStatus.BLOCKED,
