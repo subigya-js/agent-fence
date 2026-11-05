@@ -2,10 +2,8 @@
 
 import re
 
-from codex_filter.recognition.credential_urls import (
-    find_credential_url_spans,
-    has_only_placeholder_credentials,
-)
+from codex_filter.recognition.credential_urls import find_credential_url_spans
+from codex_filter.recognition.placeholders import is_explicit_placeholder
 from codex_filter.semantic.base import (
     SemanticClassifier,
     SemanticInput,
@@ -48,16 +46,13 @@ class SemanticAdjudicator:
         guess needs meaningful usage evidence; otherwise it becomes uncertain.
         """
 
-        if any(item.kind is EvidenceKind.PLACEHOLDER for item in sample.evidence):
+        if is_explicit_placeholder(sample.value):
             return SemanticVerdict(SemanticLabel.NOT_SENSITIVE)
 
         if find_credential_url_spans(sample.value):
             return SemanticVerdict(
                 SemanticLabel.SENSITIVE, SensitiveKind.CREDENTIAL
             )
-
-        if has_only_placeholder_credentials(sample.value):
-            return SemanticVerdict(SemanticLabel.NOT_SENSITIVE)
 
         if any(_names_a_credential(item.name) for item in sample.evidence):
             return SemanticVerdict(

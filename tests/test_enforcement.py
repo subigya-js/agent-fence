@@ -1,5 +1,7 @@
 """End-to-end built-in enforcement and post-transformation validation."""
 
+import pytest
+
 from codex_filter.detection import DetectionResult, build_default_pipeline
 from codex_filter.enforcement import (
     EnforcementStatus,
@@ -11,6 +13,7 @@ from codex_filter.semantic.base import (
     SemanticInput,
     SemanticLabel,
     SemanticVerdict,
+    SensitiveKind,
 )
 
 
@@ -55,11 +58,11 @@ def test_clean_request_is_allowed_after_validation() -> None:
     assert result.payload == payload
 
 
-def test_url_replacement_preserves_url_and_validates_without_model_guess() -> None:
+def test_url_replacement_preserves_url_when_remaining_content_is_harmless() -> None:
     payload: JsonValue = {
         "input": 'fetch("https://service.test/run?api_key=actual-value&mode=fast")'
     }
-    classifier = UncertainClassifier()
+    classifier = HarmlessClassifier()
 
     result = PrivacyEnforcer(
         build_default_pipeline(classifier)
@@ -70,7 +73,64 @@ def test_url_replacement_preserves_url_and_validates_without_model_guess() -> No
         "input": 'fetch("https://service.test/run?api_key=<credential>&mode=fast")'
     }
     assert result.can_forward
-    assert classifier.calls == 0
+
+
+def test_url_with_known_secret_and_unresolved_payload_blocks() -> None:
+    payload: JsonValue = {
+        "input": 'fetch("https://host?api_key=FIRST_SECRET&payload=SECOND_SECRET")'
+    }
+    classifier = UncertainClassifier()
+
+    result = PrivacyEnforcer(build_default_pipeline(classifier)).enforce(payload)
+
+    assert result.status is EnforcementStatus.BLOCKED
+    assert result.payload is None
+    assert result.initial_detection.findings
+    assert result.initial_detection.uncertainties
+    assert classifier.calls == 1
+
+
+def test_placeholder_next_to_unresolved_payload_blocks() -> None:
+    payload: JsonValue = {
+        "input": 'fetch("https://host?api_key=<credential>&payload=SECOND_SECRET")'
+    }
+    classifier = UncertainClassifier()
+
+    result = PrivacyEnforcer(build_default_pipeline(classifier)).enforce(payload)
+
+    assert result.status is EnforcementStatus.BLOCKED
+    assert result.payload is None
+    assert result.initial_detection.uncertainties
+    assert classifier.calls == 1
+
+
+@pytest.mark.parametrize("first_value", ["FIRST_SECRET", "<credential>"])
+def test_second_secret_cannot_be_dismissed_by_first_value(first_value: str) -> None:
+    class ResidualClassifier:
+        def classify(self, sample: SemanticInput) -> SemanticVerdict:
+            assert "FIRST_SECRET" not in sample.value
+            assert "SECOND_SECRET" in sample.value
+            return SemanticVerdict(
+                SemanticLabel.SENSITIVE, SensitiveKind.CREDENTIAL
+            )
+
+    payload: JsonValue = {
+        "input": f'fetch("https://host?api_key={first_value}&payload=SECOND_SECRET")'
+    }
+
+    result = PrivacyEnforcer(
+        build_default_pipeline(ResidualClassifier())
+    ).enforce(payload)
+
+    # A partly covered sensitive candidate remains unresolved. A candidate
+    # with no covered spans may instead be conservatively replaced in full.
+    # Neither path may return a payload containing the second secret.
+    if first_value == "FIRST_SECRET":
+        assert not result.can_forward
+        assert result.payload is None
+    else:
+        assert result.status is EnforcementStatus.SANITIZED
+        assert result.payload == {"input": 'fetch("<credential>")'}
 
 
 class UncertainScanner:

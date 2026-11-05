@@ -108,7 +108,7 @@ def test_finding_from_another_fragment_does_not_suppress_candidate() -> None:
     assert len(classifier.seen) == 1
 
 
-def test_precise_same_category_finding_suppresses_broader_semantic_finding() -> None:
+def test_partial_coverage_retains_broader_sensitive_verdict_as_uncertain() -> None:
     text = 'const endpoint = "https://service.test?api_key=actual-value";'
     classifier = StubClassifier(
         SemanticVerdict(SemanticLabel.SENSITIVE, SensitiveKind.CREDENTIAL)
@@ -128,4 +128,57 @@ def test_precise_same_category_finding_suppresses_broader_semantic_finding() -> 
     )
 
     assert result.findings == ()
-    assert result.uncertainties == ()
+    assert len(result.uncertainties) == 1
+    assert "actual-value" not in classifier.seen[0].value
+    assert all("actual-value" not in part for part in classifier.seen[0].context)
+
+
+def test_partial_coverage_keeps_second_value_and_original_unicode_offsets() -> None:
+    text = 'const endpoint = "https://host?api_key=FIRST_SECRET&payload=😎SECOND";'
+    classifier = StubClassifier(SemanticVerdict(SemanticLabel.UNCERTAIN))
+    start = text.index("FIRST_SECRET")
+    covered = Finding(
+        "credential", "credential_url_v1", 0.95, "/prompt", start, start + 12
+    )
+
+    result = SemanticDetector(classifier).scan(
+        ContentFragment(text, "/prompt"), covered_by=(covered,)
+    )
+
+    sample = classifier.seen[0]
+    assert "FIRST_SECRET" not in sample.value
+    assert "payload=😎SECOND" in sample.value
+    assert len(sample.value) == sample.end - sample.start
+    unresolved = result.uncertainties[0]
+    assert text[unresolved.start : unresolved.end].endswith("payload=😎SECOND")
+
+
+def test_adjacent_findings_can_jointly_cover_candidate() -> None:
+    classifier = StubClassifier(SemanticVerdict(SemanticLabel.UNCERTAIN))
+    covered = (
+        Finding("credential", "first", 0.9, "/prompt", 0, 3),
+        Finding("credential", "second", 0.9, "/prompt", 3, 6),
+    )
+
+    result = SemanticDetector(classifier).scan(
+        ContentFragment("secret", "/prompt"), covered_by=covered
+    )
+
+    assert not classifier.seen
+    assert not result.findings
+    assert not result.uncertainties
+
+
+def test_gap_in_coverage_is_still_inspected() -> None:
+    classifier = StubClassifier(SemanticVerdict(SemanticLabel.UNCERTAIN))
+    covered = (
+        Finding("credential", "first", 0.9, "/prompt", 0, 2),
+        Finding("credential", "second", 0.9, "/prompt", 3, 6),
+    )
+
+    result = SemanticDetector(classifier).scan(
+        ContentFragment("secret", "/prompt"), covered_by=covered
+    )
+
+    assert classifier.seen[0].value == "  c   "
+    assert len(result.uncertainties) == 1

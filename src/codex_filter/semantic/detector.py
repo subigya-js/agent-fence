@@ -1,7 +1,7 @@
 """Convert local semantic verdicts into standard detection records."""
 
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from codex_filter.extraction.candidates import collect_candidates
 from codex_filter.extraction.context import build_contexts
@@ -10,6 +10,7 @@ from codex_filter.semantic.base import (
     SemanticClassifier,
     SemanticInput,
     SemanticLabel,
+    SemanticVerdict,
     prepare_semantic_input,
 )
 
@@ -40,15 +41,12 @@ class SemanticDetector:
     ) -> SemanticDetectionResult:
         """Classify candidates not fully covered by deterministic findings."""
 
+        coverage = _coverage(fragment, covered_by)
+        masked_text = _mask(fragment.text, coverage)
         candidates = [
             candidate
             for candidate in collect_candidates([fragment])
-            if not _fully_covered(
-                candidate.start,
-                candidate.end,
-                fragment.json_pointer,
-                covered_by,
-            )
+            if not _fully_covered(candidate.start, candidate.end, coverage)
         ]
         contexts = build_contexts([fragment], candidates)
         findings: list[Finding] = []
@@ -56,8 +54,23 @@ class SemanticDetector:
 
         for context in contexts:
             sample = prepare_semantic_input(fragment, context)
+            partially_covered = any(
+                start < sample.end and end > sample.start for start, end in coverage
+            )
+            # Preserve character offsets and syntax evidence while removing
+            # already-accounted-for values from both candidate and context.
+            sample = replace(
+                sample,
+                value=masked_text[sample.start : sample.end],
+                context=tuple(
+                    masked_text[window.start : window.end]
+                    for window in context.windows
+                ),
+            )
             try:
                 verdict = self._classifier.classify(sample)
+                if not isinstance(verdict, SemanticVerdict):
+                    raise TypeError("classifier returned an invalid verdict")
             except Exception:
                 # Classifier exceptions may contain raw input. A failed local
                 # classification remains unresolved and its message is hidden.
@@ -68,13 +81,11 @@ class SemanticDetector:
                 if verdict.kind is None:  # Defensive check for custom classifiers.
                     uncertainties.append(_uncertain(self.name, sample))
                     continue
-                if _same_category_overlap(
-                    sample.start,
-                    sample.end,
-                    sample.json_pointer,
-                    verdict.kind.value,
-                    covered_by,
-                ):
+                if partially_covered:
+                    # A broad verdict cannot locate an additional secret in
+                    # the uncovered portion. Preserve it for blocking rather
+                    # than dismissing it or replacing the entire container.
+                    uncertainties.append(_uncertain(self.name, sample))
                     continue
                 findings.append(
                     Finding(
@@ -93,29 +104,39 @@ class SemanticDetector:
         return SemanticDetectionResult(tuple(findings), tuple(uncertainties))
 
 
+def _coverage(
+    fragment: ContentFragment, findings: Collection[Finding]
+) -> tuple[tuple[int, int], ...]:
+    spans: list[tuple[int, int]] = []
+    for finding in findings:
+        if finding.json_pointer != fragment.json_pointer:
+            continue
+        if finding.end > len(fragment.text):
+            raise ValueError("coverage finding exceeds fragment bounds")
+        spans.append((finding.start, finding.end))
+
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return tuple(merged)
+
+
 def _fully_covered(
-    start: int, end: int, json_pointer: str, findings: Collection[Finding]
+    start: int, end: int, coverage: tuple[tuple[int, int], ...]
 ) -> bool:
-    return any(
-        item.json_pointer == json_pointer and item.start <= start and item.end >= end
-        for item in findings
-    )
+    return any(left <= start and right >= end for left, right in coverage)
 
 
-def _same_category_overlap(
-    start: int,
-    end: int,
-    json_pointer: str,
-    category: str,
-    findings: Collection[Finding],
-) -> bool:
-    return any(
-        item.json_pointer == json_pointer
-        and item.category == category
-        and item.start < end
-        and item.end > start
-        for item in findings
-    )
+def _mask(text: str, coverage: tuple[tuple[int, int], ...]) -> str:
+    characters = list(text)
+    for start, end in coverage:
+        for index in range(start, end):
+            if characters[index] not in "\r\n":
+                characters[index] = " "
+    return "".join(characters)
 
 
 def _evidence_kinds(sample: SemanticInput) -> tuple[str, ...]:

@@ -43,13 +43,6 @@ def find_credential_url_spans(text: str) -> tuple[CredentialUrlSpan, ...]:
     )
 
 
-def has_only_placeholder_credentials(text: str) -> bool:
-    """Return true when every non-empty credential URL value is a placeholder."""
-
-    values = _all_credential_url_spans(text)
-    return bool(values) and all(item.is_placeholder for item in values)
-
-
 def _all_credential_url_spans(text: str) -> tuple[CredentialUrlSpan, ...]:
     findings: list[CredentialUrlSpan] = []
     for match in _SCHEME.finditer(text):
