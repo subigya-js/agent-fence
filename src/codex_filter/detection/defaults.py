@@ -1,5 +1,6 @@
 """Production registration for the detectors currently built into Codex Filter."""
 
+from codex_filter.analysis.models import ResolutionLimits
 from codex_filter.detection.credential_url import CredentialUrlDetector
 from codex_filter.detection.jwt import JwtDetector
 from codex_filter.detection.password_field import PasswordFieldDetector
@@ -18,16 +19,18 @@ def build_default_selector() -> DetectorSelector:
         (
             DetectorRegistration(JwtDetector(), always_run=True),
             DetectorRegistration(CredentialUrlDetector(), always_run=True),
-            DetectorRegistration(
-                PasswordFieldDetector(), clues=("password", "passwd")
-            ),
+            DetectorRegistration(PasswordFieldDetector(), clues=("password", "passwd")),
         )
     )
 
 
-def build_default_pipeline(classifier: SemanticClassifier) -> DetectionPipeline:
+def build_default_pipeline(
+    classifier: SemanticClassifier, *, resolution_limits: ResolutionLimits | None = None
+) -> DetectionPipeline:
     """Build the combined deterministic and adjudicated semantic pipeline."""
 
     deterministic = DetectorRunner(build_default_selector())
     semantic = SemanticDetector(SemanticAdjudicator(classifier))
-    return DetectionPipeline(deterministic, semantic)
+    return DetectionPipeline(
+        deterministic, semantic, resolution_limits=resolution_limits
+    )

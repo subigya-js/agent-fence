@@ -29,6 +29,57 @@ Codex Filter
 Model provider
 ```
 
+## Current source-aware library API
+
+The library can run deterministic detection, bounded JS/TS cross-file credential
+analysis, local semantic classification, built-in policy, exact replacement
+verification, and a final scan. Agent interception and upstream forwarding are
+not implemented yet.
+
+Supply explicit file bindings when the caller knows which outgoing strings
+contain source files:
+
+```python
+from codex_filter.detection import build_default_pipeline
+from codex_filter.enforcement import PrivacyEnforcer
+from codex_filter.extraction.json_extractor import JsonValue
+from codex_filter.semantic.ollama import OllamaSemanticClassifier
+from codex_filter.sources import SourceBinding
+
+payload: JsonValue = {
+    "files": [
+        'export const THIS = "opaque-example-value";',
+        'import { THIS } from "./config"; connect({ password: THIS });',
+    ]
+}
+enforcer = PrivacyEnforcer(build_default_pipeline(OllamaSemanticClassifier()))
+result = enforcer.enforce(
+    payload,
+    source_bindings=(
+        SourceBinding("src/config.ts", "/files/0"),
+        SourceBinding("src/database.ts", "/files/1"),
+    ),
+)
+# A caller may forward result.payload only when result.can_forward is true.
+# Otherwise inspect result.block_reason and the safe detection metadata.
+```
+
+The cross-file pass links direct named imports to immutable string literals used
+in credential properties or member assignments. Its findings enter the same
+policy and sanitization path as other detectors. Local shadows are distinguished
+from imports. Aliases of values, function-return flows, mutable initializers,
+re-exports, external packages, and unsupported module resolution remain outside
+this first tracing scope and can block source-aware requests. Import/export name
+aliases and directly resolvable relative modules are supported.
+
+Bindings can identify embedded code using character offsets. Enforcement rebases
+their boundaries after verified replacements and runs source-aware analysis
+again. Boundary-crossing edits, unresolved analysis, invalid metadata, and
+exceeded limits block forwarding. Other request strings remain in ordinary
+detection. Without bindings, enforcement performs text-fragment detection and
+does not claim cross-file protection. Re-scanning cannot prove that all unknown
+secrets have been detected.
+
 ## Core objective
 
 Codex Filter's core objective is:

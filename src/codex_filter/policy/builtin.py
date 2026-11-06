@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from codex_filter.analysis.models import ResolutionIssue
 from codex_filter.detection.aggregator import aggregate_findings
 from codex_filter.detection.pipeline import DetectionResult
 
@@ -61,10 +62,13 @@ class PolicyEvaluation:
     """Deterministic decisions and whether forwarding must stop."""
 
     decisions: tuple[PolicyDecision, ...] = ()
+    analysis_issues: tuple[ResolutionIssue, ...] = ()
 
     @property
     def blocked(self) -> bool:
-        return any(item.action is PolicyAction.BLOCK for item in self.decisions)
+        return bool(self.analysis_issues) or any(
+            item.action is PolicyAction.BLOCK for item in self.decisions
+        )
 
 
 class BuiltInPolicy:
@@ -99,7 +103,7 @@ class BuiltInPolicy:
                 )
             )
 
-        return PolicyEvaluation(tuple(decisions))
+        return PolicyEvaluation(tuple(decisions), detection.analysis_issues)
 
 
 def _select_category(categories: tuple[str, ...]) -> str:
