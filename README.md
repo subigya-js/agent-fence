@@ -1,4 +1,4 @@
-# Codex Filter
+# Agent Fence
 
 **A local, policy-driven privacy gateway for AI coding agents.**
 
@@ -18,7 +18,7 @@ Coding agent
     |
     | prompt + source code + tool output + conversation context
     v
-Codex Filter
+Agent Fence
     |
     |-- Extract content and retain its provenance
     |-- Detect sensitive information
